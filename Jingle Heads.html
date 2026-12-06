@@ -1,0 +1,609 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Jingle Heads</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=DM+Sans:wght@400;500;700&family=Mountains+of+Christmas:wght@700&display=swap">
+<style>
+  /* Layout: one-screen phone game. Evergreen menus with snow falling behind, cranberry play screen, full-screen green/orange flashes for correct and pass. */
+  :root {
+    --bg: #0f2b22;
+    --raise: #17392e;
+    --line: #2d5747;
+    --ink: #f4f7f5;
+    --dim: #a7c4b9;
+    --gold: #f4c34f;
+    --berry: #b8222f;
+    --go: #1b9a52;
+    --skip: #d4590a;
+    --on-gold: #1b2a22;
+    --font-display: 'Mountains of Christmas', Georgia, serif;
+    --font-word: 'Anton', Impact, 'Arial Narrow', sans-serif;
+    --font-body: 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    color-scheme: dark;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 400 16px/1.45 var(--font-body);
+    padding-block: 12px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    transition: background-color 0.14s linear;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  body[data-tone="play"] { background: var(--berry); }
+  body[data-tone="correct"] { background: var(--go); }
+  body[data-tone="pass"] { background: var(--skip); }
+
+  button { font-family: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+  :focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+
+  #snow { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+  .app { position: relative; z-index: 1; min-height: 100%; max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; }
+  .screen { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+
+  .ic { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+  /* Buttons */
+  .btn { min-height: 56px; border-radius: 14px; border: 0; padding: 0 24px; font-weight: 700; font-size: 1.1rem; }
+  .btn-gold { background: var(--gold); color: var(--on-gold); }
+  .btn-ghost { background: transparent; color: var(--ink); border: 1.5px solid var(--line); }
+  .btn:active { transform: scale(0.98); }
+  .link { background: none; border: 0; color: var(--dim); font-weight: 500; padding: 10px 0; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
+  .link .ic { width: 20px; height: 20px; }
+
+  /* Home */
+  .brand { padding: 20px 0 8px; }
+  .brand h1 { margin: 0; font: 700 clamp(3rem, 15vw, 4.4rem)/0.95 var(--font-display); color: var(--gold); text-wrap: balance; }
+  .brand p { margin: 10px 0 0; color: var(--dim); max-width: 34ch; }
+  .controls { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center; margin: 18px 0 14px; }
+  .controls .lbl { font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; background: var(--raise); }
+  .seg button { border: 0; background: transparent; color: var(--dim); font-weight: 700; font-size: 0.92rem; padding: 0 14px; min-height: 40px; border-radius: 999px; font-variant-numeric: tabular-nums; }
+  .seg button[aria-pressed="true"] { background: var(--gold); color: var(--on-gold); }
+  .toggle { margin-left: auto; border: 1px solid var(--line); background: var(--raise); border-radius: 999px; min-height: 46px; padding: 0 16px; font-weight: 700; font-size: 0.92rem; color: var(--ink); }
+  .toggle[aria-pressed="false"] { color: var(--dim); }
+
+  .decks { list-style: none; margin: 0 0 28px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .deck { width: 100%; text-align: left; background: var(--raise); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: grid; gap: 14px; min-height: 120px; align-content: space-between; }
+  .deck:active { transform: scale(0.98); }
+  .deck .ic { color: var(--accent); width: 32px; height: 32px; }
+  .deck b { display: block; font-size: 1.02rem; line-height: 1.2; }
+  .deck span { display: block; color: var(--dim); font-size: 0.82rem; margin-top: 2px; }
+
+  /* Ready */
+  .ready { justify-content: space-between; padding-bottom: 8px; }
+  .ready-body { margin: auto 0; padding: 12px 0; display: grid; gap: 14px; justify-items: start; }
+  .ready-body .ic { width: 56px; height: 56px; color: var(--accent, var(--gold)); }
+  .ready h2 { margin: 0; font: 700 clamp(2.6rem, 13vw, 3.6rem)/1 var(--font-display); text-wrap: balance; }
+  .meta { color: var(--gold); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; font-size: 0.82rem; }
+  .rules { margin: 0; color: var(--dim); max-width: 42ch; }
+  .rules + .rules { margin-top: -4px; }
+
+  /* Countdown */
+  .count { align-items: center; justify-content: center; text-align: center; gap: 8px; }
+  .count p { margin: 0; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; font-size: 0.9rem; }
+  .count .num { font: 400 clamp(8rem, 42vmin, 16rem)/1 var(--font-word); }
+  .count .link { color: #fff; opacity: 0.8; margin-top: 12px; }
+
+  /* Play */
+  .play-head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; }
+  .play-head .big { font: 400 clamp(2.4rem, 9vmin, 4.2rem)/1 var(--font-word); font-variant-numeric: tabular-nums; }
+  .play-head .score { text-align: right; }
+  .end { border: 1.5px solid rgba(255, 255, 255, 0.55); background: transparent; border-radius: 999px; min-height: 40px; padding: 0 16px; font-weight: 700; font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
+  .bar { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.25); overflow: hidden; margin-top: 8px; }
+  .bar i { display: block; height: 100%; width: 100%; background: #fff; transition: width 0.1s linear; }
+  .low .big.t { color: var(--gold); }
+  .stage { position: relative; flex: 1; min-height: 0; margin-top: 8px; }
+  .word-box { position: absolute; inset: 0 0 52px 0; display: flex; align-items: center; justify-content: center; text-align: center; pointer-events: none; }
+  .word { margin: 0; width: 100%; font: 400 100px/1.06 var(--font-word); text-transform: uppercase; letter-spacing: 0.01em; text-wrap: balance; overflow-wrap: normal; }
+  .zones { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr; }
+  .zone { background: transparent; border: 0; border-radius: 12px; display: flex; align-items: flex-end; justify-content: center; gap: 8px; padding-bottom: 14px; font-weight: 700; font-size: 0.9rem; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(255, 255, 255, 0.85); }
+  .zone + .zone { border-left: 1px dashed rgba(255, 255, 255, 0.4); border-radius: 0 12px 12px 0; }
+  .zone .ic { width: 20px; height: 20px; }
+
+  /* Results */
+  .results h2 { margin: 12px 0 0; font: 700 clamp(2.4rem, 12vw, 3.2rem)/1 var(--font-display); color: var(--gold); }
+  .results .deckname { margin: 4px 0 0; color: var(--dim); }
+  .tally { display: flex; align-items: baseline; gap: 12px; margin: 10px 0 14px; }
+  .tally b { font: 400 clamp(5rem, 28vw, 8rem)/1 var(--font-word); font-variant-numeric: tabular-nums; }
+  .tally span { color: var(--dim); font-size: 1.1rem; }
+  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 22px; }
+  .group { margin: 0 0 22px; }
+  .group h3 { margin: 0 0 8px; font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); }
+  .group ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .group li { display: flex; align-items: center; gap: 10px; background: var(--raise); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-width: 0; overflow-wrap: anywhere; }
+  .group li .ic { width: 20px; height: 20px; }
+  .group.ok li .ic { color: #5fd592; }
+  .group.skip li { color: var(--dim); }
+  .group.skip li .ic { color: #f0a15e; }
+  .empty { color: var(--dim); margin: 0 0 22px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    body { transition: none; }
+    .bar i { transition: none; }
+  }
+</style>
+
+<svg aria-hidden="true" width="0" height="0" style="position:absolute">
+  <symbol id="i-film" viewBox="0 0 24 24"><path d="M3 10h18v10H3z M3 10l2.5-5h4L7 10 M9.5 10L12 5h4l-2.5 5 M16 10l2.5-5H21l-1 5"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="M9 18V6l10-2v12 M9 18a3 3 0 11-6 0 3 3 0 016 0z M19 16a3 3 0 11-6 0 3 3 0 016 0z"/></symbol>
+  <symbol id="i-hat" viewBox="0 0 24 24"><path d="M4 17c1-8 6-12 13-11 M3 17h18v3.5H3z M19 6.5a2 2 0 11-4 0 2 2 0 014 0z"/></symbol>
+  <symbol id="i-face" viewBox="0 0 24 24"><path d="M12 3a9 9 0 100 18 9 9 0 000-18z M9 10h.01 M15 10h.01 M8.5 14.5c2 2 5 2 7 0"/></symbol>
+  <symbol id="i-tree" viewBox="0 0 24 24"><path d="M12 3l5 6h-3l4 5h-4l3 4H7l3-4H6l4-5H7z M12 18v3"/></symbol>
+  <symbol id="i-mug" viewBox="0 0 24 24"><path d="M5 8h11v8a4 4 0 01-4 4H9a4 4 0 01-4-4z M16 10h2a2 2 0 010 5h-2 M8 3v2 M12 3v2"/></symbol>
+  <symbol id="i-gift" viewBox="0 0 24 24"><path d="M4 10h16v10H4z M3 7h18v3H3z M12 7v13 M12 7c-3 0-4.5-3-2.5-3.5S12 7 12 7z M12 7c3 0 4.5-3 2.5-3.5S12 7 12 7z"/></symbol>
+  <symbol id="i-flake" viewBox="0 0 24 24"><path d="M12 2v20 M3.3 7l17.4 10 M3.3 17l17.4-10 M9 4l3 2 3-2 M9 20l3-2 3 2"/></symbol>
+  <symbol id="i-mix" viewBox="0 0 24 24"><path d="M3 7h4l10 10h4 M3 17h4l3-3 M14 10l3-3h4 M18 4l3 3-3 3 M18 14l3 3-3 3"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M5 12h14 M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5 M11 6l-6 6 6 6"/></symbol>
+</svg>
+
+<canvas id="snow"></canvas>
+
+<main class="app">
+
+  <section class="screen" id="s-home">
+    <header class="brand">
+      <h1>Jingle Heads</h1>
+      <p>Christmas charades. Pick a deck, hold the phone on your forehead, and let your friends get you to the word.</p>
+    </header>
+    <div class="controls">
+      <span class="lbl" id="len-lbl">Round</span>
+      <div class="seg" role="group" aria-labelledby="len-lbl" id="len"></div>
+      <button class="toggle" id="sound" type="button" aria-pressed="true">Sound on</button>
+    </div>
+    <ul class="decks" id="decks"></ul>
+  </section>
+
+  <section class="screen ready" id="s-ready" hidden>
+    <div><button class="link" id="back" type="button"><svg class="ic"><use href="#i-back"/></svg>All decks</button></div>
+    <div class="ready-body">
+      <svg class="ic" id="r-icon"><use href="#i-star"/></svg>
+      <h2 id="r-name"></h2>
+      <div class="meta" id="r-meta"></div>
+      <p class="rules">Hold the phone on your forehead with the screen facing everyone else. They act out the word without talking, or shout clues if you want it easier.</p>
+      <p class="rules">A friend taps the right side when you guess it and the left side to pass. Swiping works too.</p>
+    </div>
+    <button class="btn btn-gold" id="start" type="button">Start round</button>
+  </section>
+
+  <section class="screen count" id="s-count" hidden aria-live="polite">
+    <p id="c-msg">Phone on your forehead</p>
+    <div class="num" id="c-num">3</div>
+    <button class="link" id="c-cancel" type="button">Cancel</button>
+  </section>
+
+  <section class="screen" id="s-play" hidden>
+    <div class="play-head" id="p-head">
+      <div class="big t" id="p-time">90</div>
+      <button class="end" id="p-end" type="button">End</button>
+      <div class="big score" id="p-score">0</div>
+    </div>
+    <div class="bar"><i id="p-bar"></i></div>
+    <div class="stage" id="stage">
+      <div class="word-box" id="word-box"><h1 class="word" id="word"></h1></div>
+      <div class="zones">
+        <button class="zone" id="z-pass" type="button" aria-label="Pass"><svg class="ic"><use href="#i-back"/></svg>Pass</button>
+        <button class="zone" id="z-ok" type="button" aria-label="Got it">Got it<svg class="ic"><use href="#i-check"/></svg></button>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen results" id="s-results" hidden>
+    <h2>Time's up</h2>
+    <p class="deckname" id="x-deck"></p>
+    <div class="tally"><b id="x-score">0</b><span id="x-label">correct</span></div>
+    <div class="actions">
+      <button class="btn btn-gold" id="x-again" type="button">Play again</button>
+      <button class="btn btn-ghost" id="x-decks" type="button">Pick a deck</button>
+    </div>
+    <div id="x-lists"></div>
+  </section>
+
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  var DECKS = [
+    { id: 'movies', name: 'Christmas Movies', icon: 'film', accent: '#ff7a85', words: [
+      'Elf', 'Home Alone', 'Home Alone 2', 'The Grinch', 'How the Grinch Stole Christmas', 'The Polar Express',
+      'Frosty the Snowman', 'Rudolph the Red-Nosed Reindeer', 'A Christmas Story', "It's a Wonderful Life",
+      'Miracle on 34th Street', "National Lampoon's Christmas Vacation", 'The Santa Clause', 'Love Actually', 'Die Hard',
+      'The Nightmare Before Christmas', 'A Charlie Brown Christmas', 'Jingle All the Way', 'Arthur Christmas', 'Klaus',
+      'The Muppet Christmas Carol', 'White Christmas', 'Fred Claus', 'The Holiday', 'Scrooged', 'Prancer',
+      'The Christmas Chronicles', 'Noelle', 'Deck the Halls', 'Last Christmas', 'Red One', 'Rise of the Guardians',
+      'Frozen', 'Four Christmases', 'Christmas with the Kranks', "The Bishop's Wife", "Mickey's Christmas Carol",
+      'The Year Without a Santa Claus', 'Happiest Season', 'The Christmas Prince'
+    ] },
+    { id: 'songs', name: 'Songs & Carols', icon: 'note', accent: '#f4c34f', words: [
+      'Jingle Bells', 'Silent Night', 'Deck the Halls', 'All I Want for Christmas Is You', 'Last Christmas',
+      "Santa Claus Is Comin' to Town", 'Frosty the Snowman', 'Let It Snow', 'Jingle Bell Rock',
+      "Rockin' Around the Christmas Tree", 'The Twelve Days of Christmas', 'O Christmas Tree',
+      'We Wish You a Merry Christmas', 'Joy to the World', 'Hark! The Herald Angels Sing', 'Little Drummer Boy',
+      'White Christmas', 'Winter Wonderland', 'Feliz Navidad', 'Carol of the Bells', 'Away in a Manger', 'O Holy Night',
+      'Santa Baby', 'Blue Christmas', 'I Saw Mommy Kissing Santa Claus', "It's Beginning to Look a Lot Like Christmas",
+      'Have Yourself a Merry Little Christmas', 'Grandma Got Run Over by a Reindeer', 'Up on the Housetop',
+      'Sleigh Ride', 'The First Noel', 'A Holly Jolly Christmas', "Baby, It's Cold Outside", 'Silver Bells',
+      'Rudolph the Red-Nosed Reindeer', 'Mistletoe', 'Underneath the Tree', 'Wonderful Christmastime'
+    ] },
+    { id: 'northpole', name: 'North Pole', icon: 'hat', accent: '#9ed9ea', words: [
+      'Santa Claus', 'Mrs. Claus', 'Rudolph', 'Dasher', 'Dancer', 'Prancer', 'Vixen', 'Comet', 'Cupid', 'Donner',
+      'Blitzen', 'Elf', 'Elf on the Shelf', 'Sleigh', 'Naughty List', 'Nice List', "Santa's Workshop", 'Reindeer',
+      'North Pole', 'Sleigh Bells', "Santa's Beard", 'Red Suit', 'Sack of Toys', 'Letter to Santa', 'Milk and Cookies',
+      'Chimney', 'Flying Reindeer', 'Toy Maker', "Santa's Helper", 'Santa Hat', 'Mall Santa', 'Santa Tracker',
+      'Rudolph’s Red Nose', 'Stuck in the Chimney', 'Checking the List Twice', 'Ho Ho Ho'
+    ] },
+    { id: 'characters', name: 'Characters', icon: 'face', accent: '#6fdc9a', words: [
+      'The Grinch', 'Cindy Lou Who', 'Buddy the Elf', 'Ebenezer Scrooge', 'Tiny Tim', 'Jack Frost', 'Frosty',
+      'Hermey the Elf', 'Kevin McCallister', 'Clark Griswold', 'Charlie Brown', 'Snoopy', 'Linus', 'Jack Skellington',
+      'Bob Cratchit', 'Ghost of Christmas Past', 'The Nutcracker', 'Mouse King', 'Sugar Plum Fairy', 'Olaf', 'Krampus',
+      'Ralphie', 'Gingerbread Man', 'Heat Miser', 'Snow Miser', 'George Bailey', 'Kris Kringle', 'Yukon Cornelius',
+      'The Abominable Snowman', 'Max the Dog', 'Mrs. Claus', 'Santa Claus', 'Rudolph', 'Marley’s Ghost',
+      'Harry and Marv', 'The Little Drummer Boy'
+    ] },
+    { id: 'decor', name: 'Trim the Tree', icon: 'tree', accent: '#ff9d57', words: [
+      'Christmas Tree', 'Tinsel', 'Ornament', 'Star on Top', 'Angel Tree Topper', 'String Lights', 'Wreath', 'Stocking',
+      'Mistletoe', 'Snow Globe', 'Nativity Scene', 'Advent Calendar', 'Poinsettia', 'Holly', 'Ugly Sweater',
+      'Wrapping Paper', 'Bow', 'Gift Tag', 'Fireplace', 'Yule Log', 'Nutcracker', 'Snowman', 'Icicle Lights', 'Garland',
+      'Inflatable Santa', 'Tree Skirt', 'Gift Card', 'Pinecone', 'Christmas Card', 'Tangled Lights', 'Fake Snow',
+      'Jingle Bell', 'Ribbon', 'Candle', 'Tree Stand', 'Christmas Village'
+    ] },
+    { id: 'treats', name: 'Treats & Feasts', icon: 'mug', accent: '#ff7a85', words: [
+      'Gingerbread Man', 'Gingerbread House', 'Eggnog', 'Hot Chocolate', 'Candy Cane', 'Fruitcake', 'Christmas Ham',
+      'Roast Turkey', 'Stuffing', 'Cranberry Sauce', 'Mashed Potatoes', 'Pumpkin Pie', 'Peppermint Bark', 'Sugar Cookies',
+      'Mulled Wine', 'Apple Cider', 'Figgy Pudding', 'Roasted Chestnuts', 'Mince Pie', 'Panettone', 'Marshmallows',
+      'Fudge', 'Cinnamon Rolls', 'Popcorn Garland', 'Cookie Decorating', 'Pigs in a Blanket', 'Candy Canes', 'Yule Log Cake',
+      'Peppermint Mocha', 'Christmas Crackers', 'Cheese Ball', 'Sweet Potato Casserole', 'Glazed Ham', 'Chocolate Coins',
+      'Stollen', 'Leftovers'
+    ] },
+    { id: 'traditions', name: 'Holiday Actions', icon: 'gift', accent: '#f4c34f', words: [
+      'Caroling', 'Building a Snowman', 'Making a Snow Angel', 'Snowball Fight', 'Opening Presents', 'Hanging Stockings',
+      'Decorating the Tree', 'Wrapping Gifts', 'Writing to Santa', 'Baking Cookies', 'Ice Skating', 'Sledding',
+      'Secret Santa', 'White Elephant Swap', 'Watching Christmas Movies', 'Hanging Lights', 'Untangling Lights',
+      'Kissing Under the Mistletoe', 'Sipping Cocoa', 'Sending Cards', 'Last-Minute Shopping', 'Holiday Traffic',
+      'Waking Up on Christmas Morning', 'Building a Gingerbread House', 'Pulling a Cracker', 'Leaving Carrots for Reindeer',
+      'Shoveling Snow', 'Putting Up the Tree', 'Fitting the Tree in the Car', 'Dropping an Ornament', 'Regifting',
+      'Pretending to Love a Sweater', 'Hiding Presents', 'Peeking at Presents', 'Waiting Up for Santa', 'Roasting Chestnuts'
+    ] },
+    { id: 'winter', name: 'Winter Wonderland', icon: 'flake', accent: '#9ed9ea', words: [
+      'Snowflake', 'Blizzard', 'Frostbite', 'Mittens', 'Scarf', 'Earmuffs', 'Snow Boots', 'Sled', 'Snowplow', 'Ice Skates',
+      'Hockey', 'Skis', 'Snowboard', 'Igloo', 'Polar Bear', 'Penguin', 'Arctic Fox', 'Snowshoes', 'Frozen Pond', 'Icicle',
+      'Cold Breath', 'Brain Freeze', 'Shivering', 'Log Cabin', 'Winter Coat', 'Snow Day', 'Blanket Fort', 'Sweater Weather',
+      'Chilly Toes', 'Scraping the Windshield', 'Slipping on Ice', 'Hot Tub in the Snow', 'Fuzzy Socks', 'Fireplace Nap',
+      'Snow Globe', 'Avalanche'
+    ] }
+  ];
+  var ALL = (function () {
+    var seen = {}, out = [];
+    DECKS.forEach(function (d) { d.words.forEach(function (w) { if (!seen[w]) { seen[w] = 1; out.push(w); } }); });
+    return out;
+  })();
+  DECKS.push({ id: 'all', name: 'Everything', icon: 'mix', accent: '#6fdc9a', words: ALL });
+
+  var $ = function (id) { return document.getElementById(id); };
+  var SCREENS = ['home', 'ready', 'count', 'play', 'results'];
+  var S = {
+    screen: 'home', deck: null, secs: 90, sound: true, queue: [], cur: '', score: 0, log: [],
+    endAt: 0, total: 0, tick: null, flashT: null, cdT: null, locked: true, wl: null,
+    lastBeep: -1, shown: -1, swipeAt: 0, snow: true
+  };
+
+  /* ---------- saved preferences ---------- */
+  try {
+    var ss = parseInt(localStorage.getItem('jh.secs'), 10);
+    if (ss === 60 || ss === 90 || ss === 120) S.secs = ss;
+    if (localStorage.getItem('jh.sound') === '0') S.sound = false;
+  } catch (e) {}
+  function save() {
+    try { localStorage.setItem('jh.secs', String(S.secs)); localStorage.setItem('jh.sound', S.sound ? '1' : '0'); } catch (e) {}
+  }
+
+  /* ---------- audio ---------- */
+  var ac = null;
+  function ensureAudio() {
+    try {
+      if (!ac) { var C = window.AudioContext || window.webkitAudioContext; if (C) ac = new C(); }
+      if (ac && ac.state === 'suspended') ac.resume();
+    } catch (e) { ac = null; }
+  }
+  function beep(f, d, type, g, delay) {
+    if (!S.sound || !ac) return;
+    try {
+      var t = ac.currentTime + (delay || 0), o = ac.createOscillator(), v = ac.createGain();
+      o.type = type || 'sine';
+      o.frequency.setValueAtTime(f, t);
+      v.gain.setValueAtTime(0.0001, t);
+      v.gain.exponentialRampToValueAtTime(g || 0.18, t + 0.01);
+      v.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(v); v.connect(ac.destination);
+      o.start(t); o.stop(t + d + 0.03);
+    } catch (e) {}
+  }
+  var sfx = {
+    ok: function () { beep(660, 0.12, 'triangle', 0.22); beep(990, 0.2, 'triangle', 0.22, 0.1); },
+    pass: function () { beep(240, 0.22, 'sawtooth', 0.1); },
+    tick: function () { beep(1200, 0.05, 'square', 0.05); },
+    count: function () { beep(520, 0.14, 'sine', 0.2); },
+    go: function () { beep(880, 0.32, 'triangle', 0.22); },
+    end: function () { beep(440, 0.25, 'sawtooth', 0.14); beep(330, 0.25, 'sawtooth', 0.14, 0.22); beep(220, 0.5, 'sawtooth', 0.14, 0.44); }
+  };
+  function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
+
+  /* ---------- helpers ---------- */
+  function shuffle(a) {
+    var b = a.slice(), i, j, t;
+    for (i = b.length - 1; i > 0; i--) { j = Math.floor(Math.random() * (i + 1)); t = b[i]; b[i] = b[j]; b[j] = t; }
+    return b;
+  }
+  function icon(name) {
+    var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    s.setAttribute('class', 'ic');
+    var u = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+    u.setAttribute('href', '#i-' + name);
+    s.appendChild(u);
+    return s;
+  }
+  function show(name) {
+    S.screen = name;
+    SCREENS.forEach(function (n) { $('s-' + n).hidden = (n !== name); });
+    var tone = (name === 'count' || name === 'play') ? 'play' : 'calm';
+    document.body.dataset.tone = tone;
+    S.snow = (tone === 'calm');
+    if (S.snow) startSnow();
+    window.scrollTo(0, 0);
+  }
+  function deckById(id) { return DECKS.filter(function (d) { return d.id === id; })[0]; }
+
+  /* ---------- home ---------- */
+  function buildHome() {
+    var seg = $('len');
+    [60, 90, 120].forEach(function (n) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = n + 's';
+      b.setAttribute('aria-pressed', String(n === S.secs));
+      b.addEventListener('click', function () {
+        S.secs = n; save();
+        Array.prototype.forEach.call(seg.children, function (c) { c.setAttribute('aria-pressed', String(c === b)); });
+      });
+      seg.appendChild(b);
+    });
+
+    var sb = $('sound');
+    function paintSound() { sb.textContent = S.sound ? 'Sound on' : 'Sound off'; sb.setAttribute('aria-pressed', String(S.sound)); }
+    paintSound();
+    sb.addEventListener('click', function () { S.sound = !S.sound; save(); paintSound(); ensureAudio(); sfx.ok(); });
+
+    var list = $('decks');
+    DECKS.forEach(function (d) {
+      var li = document.createElement('li');
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'deck';
+      b.style.setProperty('--accent', d.accent);
+      var txt = document.createElement('div');
+      var nm = document.createElement('b'); nm.textContent = d.name;
+      var ct = document.createElement('span'); ct.textContent = d.words.length + ' cards';
+      txt.appendChild(nm); txt.appendChild(ct);
+      b.appendChild(icon(d.icon));
+      b.appendChild(txt);
+      b.addEventListener('click', function () { openReady(d); });
+      li.appendChild(b);
+      list.appendChild(li);
+    });
+  }
+
+  /* ---------- ready ---------- */
+  function openReady(d) {
+    S.deck = d;
+    var r = $('r-icon');
+    r.replaceChildren(document.createElementNS('http://www.w3.org/2000/svg', 'use'));
+    r.firstChild.setAttribute('href', '#i-' + d.icon);
+    r.style.setProperty('--accent', d.accent);
+    $('s-ready').style.setProperty('--accent', d.accent);
+    $('r-name').textContent = d.name;
+    $('r-meta').textContent = d.words.length + ' cards · ' + S.secs + ' seconds';
+    show('ready');
+  }
+
+  /* ---------- countdown ---------- */
+  function beginCount() {
+    ensureAudio();
+    show('count');
+    var n = 3;
+    $('c-msg').textContent = 'Phone on your forehead';
+    $('c-num').textContent = String(n);
+    sfx.count();
+    function step() {
+      n--;
+      if (n > 0) { $('c-num').textContent = String(n); sfx.count(); S.cdT = setTimeout(step, 1000); }
+      else if (n === 0) { $('c-msg').textContent = 'Go'; $('c-num').textContent = 'GO'; sfx.go(); S.cdT = setTimeout(step, 600); }
+      else { startRound(); }
+    }
+    S.cdT = setTimeout(step, 1000);
+  }
+  function cancelCount() { clearTimeout(S.cdT); openReady(S.deck); }
+
+  /* ---------- play ---------- */
+  function fit() {
+    var box = $('word-box'), w = $('word');
+    var lo = 14, hi = Math.max(lo, Math.min(box.clientHeight, 260)), mid, i;
+    for (i = 0; i < 10; i++) {
+      mid = Math.floor((lo + hi) / 2);
+      w.style.fontSize = mid + 'px';
+      if (w.scrollWidth <= box.clientWidth + 1 && w.offsetHeight <= box.clientHeight) lo = mid; else hi = mid - 1;
+    }
+    w.style.fontSize = lo + 'px';
+  }
+  function nextWord() {
+    if (!S.queue.length) {
+      var prev = S.cur;
+      S.queue = shuffle(S.deck.words);
+      if (S.queue.length > 1 && S.queue[S.queue.length - 1] === prev) S.queue.unshift(S.queue.pop());
+    }
+    S.cur = S.queue.pop();
+    document.body.dataset.tone = 'play';
+    $('word').textContent = S.cur;
+    fit();
+    S.locked = false;
+  }
+  function startRound() {
+    S.queue = shuffle(S.deck.words);
+    S.cur = '';
+    S.score = 0; S.log = []; S.lastBeep = -1; S.shown = -1;
+    S.total = S.secs * 1000;
+    S.endAt = performance.now() + S.total;
+    $('p-score').textContent = '0';
+    $('p-head').classList.remove('low');
+    $('p-bar').style.width = '100%';
+    show('play');
+    nextWord();
+    try {
+      if (navigator.wakeLock && navigator.wakeLock.request) {
+        navigator.wakeLock.request('screen').then(function (l) { S.wl = l; }).catch(function () {});
+      }
+    } catch (e) {}
+    clearInterval(S.tick);
+    S.tick = setInterval(update, 100);
+    update();
+  }
+  function update() {
+    var rem = Math.max(0, S.endAt - performance.now());
+    var secs = Math.ceil(rem / 1000);
+    if (secs !== S.shown) {
+      S.shown = secs;
+      $('p-time').textContent = String(secs);
+      $('p-head').classList.toggle('low', secs <= 10);
+      if (secs > 0 && secs <= 5 && secs !== S.lastBeep) { S.lastBeep = secs; sfx.tick(); }
+    }
+    $('p-bar').style.width = (rem / S.total * 100) + '%';
+    if (rem <= 0) endRound();
+  }
+  function mark(ok) {
+    if (S.locked || S.screen !== 'play') return;
+    S.locked = true;
+    S.log.push({ w: S.cur, ok: ok });
+    if (ok) { S.score++; $('p-score').textContent = String(S.score); }
+    document.body.dataset.tone = ok ? 'correct' : 'pass';
+    $('word').textContent = ok ? 'Got it!' : 'Pass';
+    fit();
+    if (ok) sfx.ok(); else sfx.pass();
+    buzz(ok ? 40 : 20);
+    clearTimeout(S.flashT);
+    S.flashT = setTimeout(function () { if (S.screen === 'play') nextWord(); }, 650);
+  }
+  function endRound() {
+    if (S.screen !== 'play') return;
+    clearInterval(S.tick); clearTimeout(S.flashT);
+    S.locked = true;
+    try { if (S.wl) { S.wl.release(); S.wl = null; } } catch (e) {}
+    sfx.end();
+    renderResults();
+    show('results');
+  }
+
+  /* ---------- results ---------- */
+  function renderResults() {
+    $('x-deck').textContent = S.deck.name + ' · ' + S.secs + ' seconds';
+    $('x-score').textContent = String(S.score);
+    $('x-label').textContent = S.score === 1 ? 'correct' : 'correct';
+    var host = $('x-lists');
+    host.replaceChildren();
+    var got = S.log.filter(function (e) { return e.ok; });
+    var skipped = S.log.filter(function (e) { return !e.ok; });
+    if (!S.log.length) {
+      var p = document.createElement('p'); p.className = 'empty'; p.textContent = 'No cards were played this round.'; host.appendChild(p);
+      return;
+    }
+    function group(title, items, cls, ic) {
+      if (!items.length) return;
+      var g = document.createElement('div'); g.className = 'group ' + cls;
+      var h = document.createElement('h3'); h.textContent = title + ' (' + items.length + ')';
+      var ul = document.createElement('ul');
+      items.forEach(function (e) {
+        var li = document.createElement('li');
+        li.appendChild(icon(ic));
+        var t = document.createElement('span'); t.textContent = e.w; li.appendChild(t);
+        ul.appendChild(li);
+      });
+      g.appendChild(h); g.appendChild(ul); host.appendChild(g);
+    }
+    group('Got it', got, 'ok', 'check');
+    group('Passed', skipped, 'skip', 'next');
+  }
+
+  /* ---------- snow ---------- */
+  var cv = $('snow'), cx = cv.getContext('2d'), flakes = [], snowRaf = 0;
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function sizeSnow() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2), w = window.innerWidth, h = window.innerHeight;
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var n = Math.min(70, Math.round(w * h / 14000));
+    flakes = [];
+    for (var i = 0; i < n; i++) flakes.push({ x: Math.random() * w, y: Math.random() * h, r: 1 + Math.random() * 2.2, v: 0.3 + Math.random() * 0.7, d: Math.random() * 6.28 });
+  }
+  function drawSnow(t) {
+    var w = window.innerWidth, h = window.innerHeight;
+    cx.clearRect(0, 0, w, h);
+    cx.fillStyle = 'rgba(255,255,255,0.55)';
+    for (var i = 0; i < flakes.length; i++) {
+      var f = flakes[i];
+      f.y += f.v; f.x += Math.sin(t / 1100 + f.d) * 0.3;
+      if (f.y > h + 4) { f.y = -4; f.x = Math.random() * w; }
+      cx.beginPath(); cx.arc(f.x, f.y, f.r, 0, 6.2832); cx.fill();
+    }
+    snowRaf = S.snow ? requestAnimationFrame(drawSnow) : 0;
+  }
+  function startSnow() {
+    cv.style.display = reduce ? 'none' : 'block';
+    if (reduce || snowRaf) return;
+    snowRaf = requestAnimationFrame(drawSnow);
+  }
+
+  /* ---------- wiring ---------- */
+  $('back').addEventListener('click', function () { show('home'); });
+  $('start').addEventListener('click', beginCount);
+  $('c-cancel').addEventListener('click', cancelCount);
+  $('p-end').addEventListener('click', endRound);
+  $('z-ok').addEventListener('click', function () { if (Date.now() - S.swipeAt > 400) mark(true); });
+  $('z-pass').addEventListener('click', function () { if (Date.now() - S.swipeAt > 400) mark(false); });
+  $('x-again').addEventListener('click', function () { openReady(S.deck); });
+  $('x-decks').addEventListener('click', function () { show('home'); });
+
+  var tx = 0, ty = 0;
+  $('stage').addEventListener('touchstart', function (e) { var t = e.changedTouches[0]; tx = t.clientX; ty = t.clientY; }, { passive: true });
+  $('stage').addEventListener('touchend', function (e) {
+    var t = e.changedTouches[0], dx = t.clientX - tx, dy = t.clientY - ty;
+    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) { S.swipeAt = Date.now(); mark(dx > 0); }
+  }, { passive: true });
+
+  document.addEventListener('keydown', function (e) {
+    if (S.screen !== 'play') return;
+    if (e.key === 'ArrowRight' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); mark(true); }
+    else if (e.key === 'ArrowLeft' || e.key === 'Backspace') { e.preventDefault(); mark(false); }
+  });
+
+  window.addEventListener('resize', function () {
+    if (S.screen === 'play') fit();
+    if (!reduce) sizeSnow();
+  });
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden && S.screen === 'play') { /* timer keeps running by clock; nothing to pause */ }
+  });
+
+  buildHome();
+  sizeSnow();
+  show('home');
+})();
+</script>
+
+</body></html>
